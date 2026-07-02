@@ -1,3 +1,4 @@
+[![kbot from zero to teleop](https://img.youtube.com/vi/Y2WNm-Lk7WA/maxresdefault.jpg)](https://youtu.be/Y2WNm-Lk7WA)
 # Building my humanoid robot
 
 In December 2025 I decided to finally work on an idea I'd had for a while: to build, set up, and train a humanoid robot. My starting point was the K-Bot, an open source project from K-Scale, with open CAD and detailed documentation.
@@ -42,6 +43,8 @@ With teleoperation working, I started recording demonstrations. Each demonstrati
 
 While the control runs at 100 times per second, the recording happens at 30 frames per second. Storing three images and writing everything to disk on every control step would be too heavy, and 30 fps is already enough for the model to learn the motion, on top of being the rate the model I chose is trained at. LeRobot separates the data of each episode: the numeric part, state and action, goes into a table of columns, and the images from each camera are grouped into a compressed video, one per camera. Since there are thousands of frames per episode, that saves a lot of space. The image writing runs on separate threads so it doesn't stall the control loop, and the video compression happens at the end, when I close the episode.
 
+[![collecting data](https://img.youtube.com/vi/hvAVN2P9aW0/maxresdefault.jpg)](https://youtu.be/hvAVN2P9aW0)
+
 An important choice was how to describe the task. In the text that goes with each episode I include the object and the quantity, something like pick up a number X of bottles and put them in the basket. That way the model has to read the instruction to know how many times to repeat the motion. The most valuable scenes are the ones where the table has more bottles than what was asked, for example three on the table and the request to pick only one. Those are what teach the model to stop at the right amount, instead of just grabbing everything in front of it.
 
 Collecting is more hands-on than it looks. I vary the position and rotation of the bottles on each episode to cover the whole workspace, and when I mess something up, grab a bottle the wrong way, drop one, or fumble in the middle, I re-record that episode instead of letting it slide, because a bad example teaches worse than a missing one.
@@ -62,6 +65,8 @@ During data collection, the one generating the actions was the PS4 controller: o
 
 With the action path identical between training and inference, what the model learns to produce is exactly what the robot knows how to execute, without any translation in the middle. And since the source of the action is interchangeable, if inference starts drifting off I take over the arm with the controller right away, through the same layer, without having to stop anything.
 
+[![smolvla](https://img.youtube.com/vi/5WbJZwKG17o/maxresdefault.jpg)](https://youtu.be/5WbJZwKG17o)
+
 What the model sees comes from three USB cameras, each from a different point of view. One on the robot's head, looking forward, one on the wrist, close to the gripper, for finer manipulation, and a third fixed on a tripod above the table, giving a top view where no object gets hidden behind another. On each pass SmolVLA gets the three images along with the task text and the arm state, and from that it decides the next action. The multiple views give a better sense of depth and object position, which a single camera wouldn't, and that counts a lot when it comes to closing the gripper at the right spot.
 
 ## Physical API
@@ -71,6 +76,8 @@ Up to here I've talked about the whole software layer that controls the robot. T
 This starts with the hardware that stays with the robot: in the head sits a Raspberry Pi 5. It's what runs the teleoperation and the recording, sends the datasets to the training machine, and also drives a 7-inch touchscreen that became the robot's face. When idle, the screen shows an animation of blinking eyes.
 
 The first part of the physical API lives on that screen: collecting human feedback during inference. While the robot runs a task, anyone can judge right there whether that run went well or not and, when it didn't, point out what went wrong. Underneath, my teleoperation command brings up a local HTTP server. When I hit the stop, the state changes, the screen notices and swaps the eyes for the feedback window, then the answer goes back to the server and gets recorded, with the plan of using that to decide what goes into the next training.
+
+[![physical api](https://img.youtube.com/vi/Kxyozb4YiPU/maxresdefault.jpg)](https://youtu.be/Kxyozb4YiPU)
 
 And the feedback is just the start. The same layer that talks to the motors gives telemetry and observability: since each motor already reports its own state on every cycle, I can track the temperature of each one and catch overheating before it turns into a problem, or check the battery health from the bus voltage. And the same channel works for maintenance, like doing a firmware update on the motors without taking anything apart.
 
